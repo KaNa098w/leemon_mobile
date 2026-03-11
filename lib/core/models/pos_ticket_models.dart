@@ -1,4 +1,4 @@
-import 'package:leemon_mobile/app/screens/home/pos_cart_models.dart';
+import 'package:leemon_mobile/features/home/domain/pos_cart_models.dart';
 
 class PosTicket {
   final String id; // удобно как string
@@ -17,9 +17,6 @@ class PosTicket {
 
   double get total => lines.fold<double>(0, (sum, e) => sum + e.lineTotal);
 
-  PosTicket copyWith({List<PosCartLine>? lines}) => PosTicket(
-        id: id,
-        number: number,
-        lines: lines ?? this.lines,
-      );
+  PosTicket copyWith({List<PosCartLine>? lines}) =>
+      PosTicket(id: id, number: number, lines: lines ?? this.lines);
 }

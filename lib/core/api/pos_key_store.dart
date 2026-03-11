@@ -1,4 +1,3 @@
-
 class PosKeyStore {
   PosKeyStore(this.key);
 

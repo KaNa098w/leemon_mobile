@@ -10,7 +10,7 @@ class DeviceIdInterceptor extends Interceptor {
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     final id = _store.deviceId;
 
-    if (id != null && id.isNotEmpty) {
+    if (id.isNotEmpty) {
       // не перетираем если уже передали руками
       options.queryParameters.putIfAbsent('device_id', () => id);
     }
@@ -18,4 +18,3 @@ class DeviceIdInterceptor extends Interceptor {
     handler.next(options);
   }
 }
-

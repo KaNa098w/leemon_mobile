@@ -27,6 +27,8 @@ dependencies:
   pdf: ^3.11.3
   share_plus: ^12.0.1
   printing: ^5.14.2
+  path_provider: ^2.1.5
+  google_fonts: ^6.2.1
 
 
 dev_dependencies:
@@ -36,6 +38,7 @@ dev_dependencies:
   flutter_lints: ^5.0.0
   build_runner: ^2.4.12
   hive_generator: ^2.0.0
+  flutter_launcher_icons: ^0.14.3
 
 
 flutter:
@@ -45,3 +48,9 @@ flutter:
   assets:
     - assets/svg/
     - assets/icons/
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/icons/icon.png
+  remove_alpha_ios: true

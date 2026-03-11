@@ -5,8 +5,8 @@ import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import 'package:leemon_mobile/core/api/app_config.dart';
 import 'package:leemon_mobile/core/api/device_id_interceptor.dart';
 import 'package:leemon_mobile/core/api/device_id_store.dart';
-import 'package:leemon_mobile/core/providers/storage_providers/device_id_provider.dart';
-import 'package:leemon_mobile/core/providers/storage_providers/key_provider.dart'; // licenseKeyProvider
+import 'package:leemon_mobile/core/providers/storage/device_id_provider.dart';
+import 'package:leemon_mobile/core/providers/storage/key_provider.dart'; // licenseKeyProvider
 import 'package:leemon_mobile/core/api/pos_key_interceptor.dart';
 
 final deviceIdStoreProvider = Provider<DeviceIdStore>((ref) {
@@ -19,7 +19,9 @@ final deviceIdInterceptorProvider = Provider<DeviceIdInterceptor>((ref) {
 });
 
 final posKeyInterceptorProvider = Provider<PosKeyInterceptor>((ref) {
-  return PosKeyInterceptor(() => ref.read(licenseKeyProvider)); // ✅ всегда актуальный ключ
+  return PosKeyInterceptor(
+    () => ref.read(licenseKeyProvider),
+  ); // ✅ всегда актуальный ключ
 });
 
 final dioBaseOptionsProvider = Provider<BaseOptions>((ref) {

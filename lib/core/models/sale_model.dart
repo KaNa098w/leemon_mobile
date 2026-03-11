@@ -1,5 +1,7 @@
 // lib/core/models/sale_model.dart
 
+import 'package:leemon_mobile/core/models/refund_model.dart';
+
 class SaleModel {
   final String localId; // id продажи
   final String number; // ✅ номер чека (например "000000001")
@@ -20,6 +22,7 @@ class SaleModel {
   final String? customerId;
 
   final List<SaleItemModel> items;
+  final RefundModel? refund;
 
   SaleModel({
     required this.localId,
@@ -33,7 +36,38 @@ class SaleModel {
     required this.accountId,
     required this.items,
     this.customerId,
+    this.refund,
   });
+
+  SaleModel copyWith({
+    String? localId,
+    String? number,
+    DateTime? date,
+    int? totalAmount,
+    String? paymentMethod,
+    String? posId,
+    String? storeId,
+    String? userId,
+    String? accountId,
+    String? customerId,
+    List<SaleItemModel>? items,
+    RefundModel? refund,
+  }) {
+    return SaleModel(
+      localId: localId ?? this.localId,
+      number: number ?? this.number,
+      date: date ?? this.date,
+      totalAmount: totalAmount ?? this.totalAmount,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
+      posId: posId ?? this.posId,
+      storeId: storeId ?? this.storeId,
+      userId: userId ?? this.userId,
+      accountId: accountId ?? this.accountId,
+      customerId: customerId ?? this.customerId,
+      items: items ?? this.items,
+      refund: refund ?? this.refund,
+    );
+  }
 
   // ---------------- API (POST) ----------------
   Map<String, dynamic> toApiJson() {
@@ -43,7 +77,8 @@ class SaleModel {
       "payment_method": paymentMethod,
       "user_id": userId, // отправляешь userId как раньше
       "pos_id": posId,
-      if (customerId != null && customerId!.isNotEmpty) "customer_id": customerId,
+      if (customerId != null && customerId!.isNotEmpty)
+        "customer_id": customerId,
       "store_id": storeId,
       "items": items.map((e) => e.toApiJson()).toList(),
     };
@@ -52,15 +87,24 @@ class SaleModel {
   // ---------------- API (GET) ----------------
   factory SaleModel.fromApiJson(Map<String, dynamic> json) {
     final itemsRaw = json["items"];
-    final items = (itemsRaw is List)
-        ? itemsRaw
-            .whereType<Map>()
-            .map((e) => SaleItemModel.fromApiJson(Map<String, dynamic>.from(e)))
-            .toList()
-        : <SaleItemModel>[];
+    final items =
+        (itemsRaw is List)
+            ? itemsRaw
+                .whereType<Map>()
+                .map(
+                  (e) =>
+                      SaleItemModel.fromApiJson(Map<String, dynamic>.from(e)),
+                )
+                .toList()
+            : <SaleItemModel>[];
 
     final accountId = (json["account_id"] ?? "").toString();
     final userId = (json["user_id"] ?? accountId).toString();
+    final refundRaw = json["refund"];
+    final refund =
+        (refundRaw is Map)
+            ? RefundModel.fromJson(Map<String, dynamic>.from(refundRaw))
+            : null;
 
     return SaleModel(
       localId: (json["id"] ?? "").toString(),
@@ -74,6 +118,7 @@ class SaleModel {
       accountId: accountId,
       userId: userId,
       items: items,
+      refund: refund,
     );
   }
 
@@ -91,30 +136,41 @@ class SaleModel {
       "storeId": storeId,
       "customerId": customerId,
       "items": items.map((e) => e.toJson()).toList(),
+      "refund": refund?.toJson(),
     };
   }
 
   factory SaleModel.fromJson(Map<String, dynamic> json) {
     final itemsRaw = json["items"];
-    final items = (itemsRaw is List)
-        ? itemsRaw
-            .whereType<Map>()
-            .map((e) => SaleItemModel.fromJson(Map<String, dynamic>.from(e)))
-            .toList()
-        : <SaleItemModel>[];
+    final items =
+        (itemsRaw is List)
+            ? itemsRaw
+                .whereType<Map>()
+                .map(
+                  (e) => SaleItemModel.fromJson(Map<String, dynamic>.from(e)),
+                )
+                .toList()
+            : <SaleItemModel>[];
+    final refundRaw = json["refund"];
+    final refund =
+        (refundRaw is Map)
+            ? RefundModel.fromJson(Map<String, dynamic>.from(refundRaw))
+            : null;
 
     return SaleModel(
       localId: (json["localId"] ?? "").toString(),
       number: (json["number"] ?? "").toString(),
       userId: (json["userId"] ?? "").toString(),
       accountId: (json["accountId"] ?? "").toString(),
-      date: DateTime.tryParse((json["date"] ?? "").toString()) ?? DateTime.now(),
+      date:
+          DateTime.tryParse((json["date"] ?? "").toString()) ?? DateTime.now(),
       totalAmount: _toInt(json["totalAmount"]),
       paymentMethod: (json["paymentMethod"] ?? "cash").toString(),
       posId: (json["posId"] ?? "").toString(),
       storeId: (json["storeId"] ?? "").toString(),
       customerId: (json["customerId"] as String?),
       items: items,
+      refund: refund,
     );
   }
 
@@ -163,6 +219,7 @@ class SaleItemModel {
   final int quantity;
   final int price;
   final int totalPrice;
+  final int? refundQuantity;
 
   SaleItemModel({
     required this.id,
@@ -172,7 +229,30 @@ class SaleItemModel {
     required this.price,
     required this.totalPrice,
     this.product,
+    this.refundQuantity,
   });
+
+  SaleItemModel copyWith({
+    String? id,
+    String? saleId,
+    String? productId,
+    ProductModel? product,
+    int? quantity,
+    int? price,
+    int? totalPrice,
+    int? refundQuantity,
+  }) {
+    return SaleItemModel(
+      id: id ?? this.id,
+      saleId: saleId ?? this.saleId,
+      productId: productId ?? this.productId,
+      product: product ?? this.product,
+      quantity: quantity ?? this.quantity,
+      price: price ?? this.price,
+      totalPrice: totalPrice ?? this.totalPrice,
+      refundQuantity: refundQuantity ?? this.refundQuantity,
+    );
+  }
 
   Map<String, dynamic> toApiJson() {
     return {
@@ -180,14 +260,16 @@ class SaleItemModel {
       "quantity": quantity,
       "price": price,
       "total_price": totalPrice,
+      "refund_quantity": refundQuantity,
     };
   }
 
   factory SaleItemModel.fromApiJson(Map<String, dynamic> json) {
     final productRaw = json["product"];
-    final product = (productRaw is Map)
-        ? ProductModel.fromJson(Map<String, dynamic>.from(productRaw))
-        : null;
+    final product =
+        (productRaw is Map)
+            ? ProductModel.fromJson(Map<String, dynamic>.from(productRaw))
+            : null;
 
     return SaleItemModel(
       id: (json["id"] ?? "").toString(),
@@ -197,6 +279,10 @@ class SaleItemModel {
       quantity: SaleModel._toInt(json["quantity"]),
       price: SaleModel._toIntMoney(json["price"]),
       totalPrice: SaleModel._toIntMoney(json["total_price"]),
+      refundQuantity:
+          json["refund_quantity"] == null
+              ? null
+              : SaleModel._toInt(json["refund_quantity"]),
     );
   }
 
@@ -209,14 +295,16 @@ class SaleItemModel {
       "quantity": quantity,
       "price": price,
       "totalPrice": totalPrice,
+      "refundQuantity": refundQuantity,
     };
   }
 
   factory SaleItemModel.fromJson(Map<String, dynamic> json) {
     final productRaw = json["product"];
-    final product = (productRaw is Map)
-        ? ProductModel.fromJson(Map<String, dynamic>.from(productRaw))
-        : null;
+    final product =
+        (productRaw is Map)
+            ? ProductModel.fromJson(Map<String, dynamic>.from(productRaw))
+            : null;
 
     return SaleItemModel(
       id: (json["id"] ?? "").toString(),
@@ -226,6 +314,12 @@ class SaleItemModel {
       quantity: SaleModel._toInt(json["quantity"]),
       price: SaleModel._toInt(json["price"]),
       totalPrice: SaleModel._toInt(json["totalPrice"]),
+      refundQuantity:
+          json["refundQuantity"] == null
+              ? (json["refund_quantity"] == null
+                  ? null
+                  : SaleModel._toInt(json["refund_quantity"]))
+              : SaleModel._toInt(json["refundQuantity"]),
     );
   }
 }
@@ -322,16 +416,18 @@ class SalePageModel {
 
   factory SalePageModel.fromApiResponse(Map<String, dynamic> json) {
     final dataRaw = json["data"];
-    final list = (dataRaw is List)
-        ? dataRaw
-            .whereType<Map>()
-            .map((e) => SaleModel.fromApiJson(Map<String, dynamic>.from(e)))
-            .toList()
-        : <SaleModel>[];
+    final list =
+        (dataRaw is List)
+            ? dataRaw
+                .whereType<Map>()
+                .map((e) => SaleModel.fromApiJson(Map<String, dynamic>.from(e)))
+                .toList()
+            : <SaleModel>[];
 
-    final meta = (json["meta"] is Map)
-        ? Map<String, dynamic>.from(json["meta"])
-        : const <String, dynamic>{};
+    final meta =
+        (json["meta"] is Map)
+            ? Map<String, dynamic>.from(json["meta"])
+            : const <String, dynamic>{};
 
     return SalePageModel(
       items: list,

@@ -1,10 +1,5 @@
 class ApiError implements Exception {
-  ApiError({
-    required this.message,
-    this.statusCode,
-    this.code,
-    this.details,
-  });
+  ApiError({required this.message, this.statusCode, this.code, this.details});
 
   final String message;
   final int? statusCode;
@@ -12,5 +7,6 @@ class ApiError implements Exception {
   final Object? details;
 
   @override
-  String toString() => 'ApiError(statusCode=$statusCode, code=$code, message=$message)';
+  String toString() =>
+      'ApiError(statusCode=$statusCode, code=$code, message=$message)';
 }

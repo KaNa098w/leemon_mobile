@@ -54,10 +54,11 @@ class PosProvisionResponse {
     }
 
     final rawUsers = data['users'];
-    final users = (rawUsers is List ? rawUsers : const [])
-        .whereType<Map<String, dynamic>>()
-        .map(PosUser.fromJson)
-        .toList();
+    final users =
+        (rawUsers is List ? rawUsers : const [])
+            .whereType<Map<String, dynamic>>()
+            .map(PosUser.fromJson)
+            .toList();
 
     return PosProvisionResponse(
       id: id,
@@ -150,28 +151,25 @@ class PosUser {
   }
 
   PosUser copyWith({String? pinHash, String? pinCode}) => PosUser(
-        id: id,
-        name: name,
-        emailAddress: emailAddress,
-        emailVerified: emailVerified,
-        pinCode: pinCode ?? this.pinCode,
-        pinHash: pinHash ?? this.pinHash,
-        avatar: avatar,
-        createdAt: createdAt,
-        updatedAt: updatedAt,
-      );
+    id: id,
+    name: name,
+    emailAddress: emailAddress,
+    emailVerified: emailVerified,
+    pinCode: pinCode ?? this.pinCode,
+    pinHash: pinHash ?? this.pinHash,
+    avatar: avatar,
+    createdAt: createdAt,
+    updatedAt: updatedAt,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'email': {
-          'address': emailAddress,
-          'verified': emailVerified,
-        },
-        // ВАЖНО: pin_code не кладём в кэш
-        'pin_hash': pinHash,
-        'avatar': avatar,
-        'created': createdAt?.toIso8601String(),
-        'updated': updatedAt?.toIso8601String(),
-      };
+    'id': id,
+    'name': name,
+    'email': {'address': emailAddress, 'verified': emailVerified},
+    // ВАЖНО: pin_code не кладём в кэш
+    'pin_hash': pinHash,
+    'avatar': avatar,
+    'created': createdAt?.toIso8601String(),
+    'updated': updatedAt?.toIso8601String(),
+  };
 }

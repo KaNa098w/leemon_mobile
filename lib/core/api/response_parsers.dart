@@ -4,5 +4,7 @@ T parseMap<T>(
   String? debugName,
 }) {
   if (data is Map<String, dynamic>) return fromJson(data);
-  throw Exception('Unexpected response type for $debugName: ${data.runtimeType}');
+  throw Exception(
+    'Unexpected response type for $debugName: ${data.runtimeType}',
+  );
 }

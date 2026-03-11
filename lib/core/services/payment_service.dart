@@ -17,9 +17,7 @@ class SaleRemoteDataSource {
 
     await _dio.post(
       '/organizations/pos/sales',
-      queryParameters: {
-        'device_id': deviceId,
-      },
+      queryParameters: {'device_id': deviceId},
       data: sale.toApiJson(),
     );
   }
@@ -28,6 +26,7 @@ class SaleRemoteDataSource {
     required String key,
     int page = 1,
     int perPage = 15,
+    String sort = '-date',
   }) async {
     final safeKey = key.trim();
     if (safeKey.isEmpty) throw Exception('pos key is empty');
@@ -36,8 +35,10 @@ class SaleRemoteDataSource {
       '/organizations/pos/sales',
       queryParameters: {
         'page': page,
+        'perPage': perPage,
         'per_page': perPage,
         'include': 'items,refund.items',
+        'sort': sort,
       },
     );
 
@@ -45,20 +46,24 @@ class SaleRemoteDataSource {
 
     if (data is! Map<String, dynamic>) {
       throw Exception(
-          'Invalid sales response: expected Map, got ${data.runtimeType}');
+        'Invalid sales response: expected Map, got ${data.runtimeType}',
+      );
     }
 
     final rawList = data['data'];
     if (rawList is! List) {
       throw Exception(
-          'Invalid sales "data": expected List, got ${rawList.runtimeType}');
+        'Invalid sales "data": expected List, got ${rawList.runtimeType}',
+      );
     }
 
-    final items = rawList.map((e) {
-      if (e is! Map)
-        throw Exception('Sale item is not a Map: ${e.runtimeType}');
-      return SaleModel.fromApiJson(Map<String, dynamic>.from(e as Map));
-    }).toList();
+    final items =
+        rawList.map((e) {
+          if (e is! Map) {
+            throw Exception('Sale item is not a Map: ${e.runtimeType}');
+          }
+          return SaleModel.fromApiJson(Map<String, dynamic>.from(e));
+        }).toList();
 
     final meta = data['meta'] as Map<String, dynamic>? ?? const {};
     final currentPage = (meta['current_page'] as num?)?.toInt() ?? page;
@@ -75,12 +80,40 @@ class SaleRemoteDataSource {
     );
   }
 
-  Future<SaleModel?> getLastSale({
-    required String key,
-  }) async {
-    final res = await getSales(key: key, page: 1, perPage: 1);
+  Future<SaleModel?> getLastSale({required String key}) async {
+    final res = await getSales(
+      key: key,
+      page: 1,
+      perPage: 1,
+      sort: '-created_at',
+    );
     if (res.items.isEmpty) return null;
     return res.items.first;
+  }
+
+  Future<SaleModel> fetchSaleById({
+    required String key,
+    required String saleId,
+  }) async {
+    final safeKey = key.trim();
+    final sid = saleId.trim();
+
+    if (safeKey.isEmpty) throw Exception('fetchSaleById: key is empty');
+    if (sid.isEmpty) throw Exception('fetchSaleById: saleId is empty');
+
+    final resp = await _dio.get('/organizations/pos/sales/$sid');
+    final body = resp.data;
+
+    if (body is! Map<String, dynamic>) {
+      throw Exception('fetchSaleById: invalid response (expected Map)');
+    }
+
+    final data = body['data'];
+    if (data is! Map<String, dynamic>) {
+      throw Exception('fetchSaleById: invalid data (expected Map)');
+    }
+
+    return SaleModel.fromApiJson(Map<String, dynamic>.from(data));
   }
 
   Future<List<SaleModel>> getAllSales({

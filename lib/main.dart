@@ -1,21 +1,24 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:leemon_mobile/core/providers/storage_providers/key_provider.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:leemon_mobile/core/providers/storage/key_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 import 'package:leemon_mobile/core/api/app_config.dart';
-import 'package:leemon_mobile/core/app_router.dart';
-import 'package:leemon_mobile/core/providers/storage_providers/device_id_provider.dart';
+import 'package:leemon_mobile/app/routing/app_router.dart';
+import 'package:leemon_mobile/core/providers/storage/device_id_provider.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  AppConfig.init(env: AppEnvironment.dev);
-
+  await initializeDateFormatting('ru');
   final prefs = await SharedPreferences.getInstance();
-
+  final savedEnv = prefs.getString('app_environment');
+  final initialEnv =
+      savedEnv == AppEnvironment.prod.name
+          ? AppEnvironment.prod
+          : AppEnvironment.dev;
+  AppConfig.init(env: initialEnv);
   final deviceId = await _ensureDeviceId(prefs);
   await Hive.initFlutter();
   await Hive.openBox('products_box');
@@ -43,7 +46,6 @@ Future<String> _ensureDeviceId(SharedPreferences prefs) async {
 }
 
 String _generateDeviceId() {
-  // простой, стабильный, без пакетов
   final r = Random.secure();
   final bytes = List<int>.generate(16, (_) => r.nextInt(256));
   return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();

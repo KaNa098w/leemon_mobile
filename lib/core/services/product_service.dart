@@ -77,19 +77,43 @@ class ProductService {
   /// Получить ВСЕ продукты со всех страниц.
   /// Используем для синка в Hive.
   Future<List<ProductModel>> getAllProducts({int perPage = 50}) async {
+    final result = await getAllProductsWithProgress(perPage: perPage);
+    return result.items;
+  }
+
+  Future<ProductsSyncResult> getAllProductsWithProgress({
+    int perPage = 50,
+    void Function(ProductsSyncProgress progress)? onProgress,
+  }) async {
     var page = 1;
     final all = <ProductModel>[];
+    var totalFromMeta = 0;
+    var lastKnownPage = 1;
 
     while (true) {
       final pageResult = await _getProductsPage(page: page, perPage: perPage);
+      lastKnownPage = pageResult.lastPage;
+      totalFromMeta = pageResult.total;
 
       all.addAll(pageResult.items);
+      onProgress?.call(
+        ProductsSyncProgress(
+          currentPage: pageResult.currentPage,
+          lastPage: pageResult.lastPage,
+          loadedItems: all.length,
+          totalItems: pageResult.total,
+        ),
+      );
 
       if (pageResult.currentPage >= pageResult.lastPage) break;
       page += 1;
     }
 
-    return all;
+    return ProductsSyncResult(
+      items: all,
+      totalItems: totalFromMeta,
+      lastPage: lastKnownPage,
+    );
   }
 
   Future<void> saveProductsToHive(List<ProductModel> items) async {
@@ -114,9 +138,47 @@ class ProductService {
     return box.isNotEmpty;
   }
 
-  Future<int> syncProductsToHive({int perPage = 200}) async {
-    final products = await getAllProducts(perPage: perPage);
-    await saveProductsToHive(products);
-    return products.length;
+  Future<int> syncProductsToHive({
+    int perPage = 200,
+    void Function(ProductsSyncProgress progress)? onProgress,
+  }) async {
+    final result = await getAllProductsWithProgress(
+      perPage: perPage,
+      onProgress: onProgress,
+    );
+    await saveProductsToHive(result.items);
+    return result.items.length;
   }
+}
+
+class ProductsSyncProgress {
+  final int currentPage;
+  final int lastPage;
+  final int loadedItems;
+  final int totalItems;
+
+  const ProductsSyncProgress({
+    required this.currentPage,
+    required this.lastPage,
+    required this.loadedItems,
+    required this.totalItems,
+  });
+
+  double get pageProgress {
+    if (lastPage <= 0) return 0;
+    final ratio = currentPage / lastPage;
+    return ratio.clamp(0.0, 1.0);
+  }
+}
+
+class ProductsSyncResult {
+  final List<ProductModel> items;
+  final int totalItems;
+  final int lastPage;
+
+  const ProductsSyncResult({
+    required this.items,
+    required this.totalItems,
+    required this.lastPage,
+  });
 }

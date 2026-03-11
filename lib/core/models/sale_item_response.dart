@@ -17,7 +17,6 @@ class PaginatedSales {
   });
 }
 
-
 // lib/core/models/sale_item_model.dart
 class SaleItemModel {
   final String saleId;
@@ -45,10 +44,10 @@ class SaleItemModel {
   }
 
   Map<String, dynamic> toJson() => {
-        'sale_id': saleId,
-        'product_id': productId,
-        'quantity': quantity,
-        'price': price,
-        'total_price': totalPrice,
-      };
+    'sale_id': saleId,
+    'product_id': productId,
+    'quantity': quantity,
+    'price': price,
+    'total_price': totalPrice,
+  };
 }

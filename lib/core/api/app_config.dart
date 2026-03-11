@@ -3,15 +3,18 @@
 enum AppEnvironment { dev, prod }
 
 class AppConfig {
-  AppConfig._internal({
-    required this.baseUrl,
-    required this.environment,
-  });
+  AppConfig._internal({required this.baseUrl, required this.environment});
 
-  static late final AppConfig _instance;
+  static AppConfig? _instance;
 
   /// Текущий инстанс конфига
-  static AppConfig get I => _instance;
+  static AppConfig get I {
+    final instance = _instance;
+    if (instance != null) return instance;
+
+    init();
+    return _instance!;
+  }
 
   /// Инициализация в main()
   static void init({AppEnvironment env = AppEnvironment.dev}) {
@@ -22,9 +25,10 @@ class AppConfig {
           environment: env,
         );
         break;
-      case AppEnvironment.prod:
+      case AppEnvironment.prod: 
         _instance = AppConfig._internal(
-          baseUrl: 'https://leemon.kz/api', // потом поменяешь, если будет другой
+          baseUrl:
+              'https://leemon.kz/api', // потом поменяешь, если будет другой
           environment: env,
         );
         break;

@@ -12,11 +12,11 @@ class SaleCreateItemRequest {
   });
 
   Map<String, dynamic> toJson() => {
-        'product_id': productId,
-        'quantity': quantity,
-        'price': price,
-        'total_price': totalPrice,
-      };
+    'product_id': productId,
+    'quantity': quantity,
+    'price': price,
+    'total_price': totalPrice,
+  };
 }
 
 class SaleCreateRequest {
@@ -42,15 +42,13 @@ class SaleCreateRequest {
   });
 
   Map<String, dynamic> toJson() => {
-        'date': date,
-        'total_amount': totalAmount,
-        'payment_method': paymentMethod,
-        if (posId != null) 'pos_id': posId,
-        if (customerId != null) 'customer_id': customerId,
-        if (storeId != null) 'store_id': storeId,
-        if (userId != null) 'user_id': userId,
-        'items': items.map((e) => e.toJson()).toList(),
-      };
+    'date': date,
+    'total_amount': totalAmount,
+    'payment_method': paymentMethod,
+    if (posId != null) 'pos_id': posId,
+    if (customerId != null) 'customer_id': customerId,
+    if (storeId != null) 'store_id': storeId,
+    if (userId != null) 'user_id': userId,
+    'items': items.map((e) => e.toJson()).toList(),
+  };
 }
-
-
