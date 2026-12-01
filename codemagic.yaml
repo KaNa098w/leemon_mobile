@@ -1,0 +1,71 @@
+workflows:
+  leemon_mobile-internal:
+    name: Leemon Mobile — TestFlight + Google Play Internal
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: leemon_mobile_app_store_connect
+    environment:
+      flutter: 3.50.1
+      xcode: "27.2"
+      java: 17
+      groups:
+        - leemon_mobile_google_play
+      android_signing:
+        - leemon_mobile_android_upload
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.example.leemonMobile
+    scripts:
+      - name: Install Flutter dependencies
+        script: flutter pub get --enforce-lockfile
+      - name: Build signed Android App Bundle
+        script: |
+          set -eu
+          umask 077
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          def escape(value):
+              encoded = value.encode("utf-16-be")
+              units = (
+                  int.from_bytes(encoded[i:i + 2], "big")
+                  for i in range(0, len(encoded), 2)
+              )
+              return "".join(
+                  f"\\u{unit:04x}" if unit < 32 or unit >= 127
+                  else "\\" + chr(unit) if chr(unit) in "\\ =:#!" else chr(unit)
+                  for unit in units
+              )
+
+          settings = {
+              "storeFile": "CM_KEYSTORE_PATH",
+              "storePassword": "CM_KEYSTORE_PASSWORD",
+              "keyAlias": "CM_KEY_ALIAS",
+              "keyPassword": "CM_KEY_PASSWORD",
+          }
+          path = Path("android/key.properties")
+          with path.open("x", encoding="ascii") as output:
+              for key, variable in settings.items():
+                  value = os.environ.get(variable)
+                  if not value:
+                      raise SystemExit(f"Missing Android signing setting: {variable}")
+                  output.write(f"{key}={escape(value)}\n")
+          PY
+          flutter build appbundle --release
+      - name: Build signed iOS IPA
+        script: |
+          set -eu
+          xcode-project use-profiles
+          flutter build ipa --release \
+            --export-options-plist="$HOME/export_options.plist"
+    artifacts:
+      - build/app/outputs/bundle/release/*.aab
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+      google_play:
+        credentials: $GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS
+        track: internal
